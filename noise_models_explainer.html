@@ -1,0 +1,569 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Noise Models Explainer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,350;6..72,450&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --color-background-primary:#f5efe4;
+      --color-background-secondary:#fffaf2;
+      --color-background-info:#e6f2f1;
+      --color-background-success:#e9f4e2;
+      --color-background-warning:#fff0d9;
+      --color-background-danger:#ffe7e1;
+      --color-text-primary:#1f1a14;
+      --color-text-secondary:#4f463b;
+      --color-text-tertiary:#7a6f63;
+      --color-text-info:#156e77;
+      --color-text-success:#2f6a37;
+      --color-text-warning:#7b4d13;
+      --color-text-danger:#9a2c2c;
+      --color-border-primary:rgba(31,26,20,0.28);
+      --color-border-secondary:rgba(31,26,20,0.2);
+      --color-border-tertiary:rgba(31,26,20,0.12);
+      --color-border-info:rgba(21,110,119,0.28);
+      --border-radius-md:14px;
+      --border-radius-lg:20px;
+      --shadow-soft:0 16px 40px rgba(22,18,12,0.16);
+      --font-body:"Newsreader",Georgia,"Times New Roman",serif;
+      --font-display:"Space Grotesk","Segoe UI",sans-serif;
+      --font-mono:"IBM Plex Mono","Consolas","Courier New",monospace;
+    }
+
+    @media (prefers-color-scheme: dark){
+      :root{
+        --color-background-primary:#0f1110;
+        --color-background-secondary:#171a18;
+        --color-background-info:#132527;
+        --color-background-success:#15231a;
+        --color-background-warning:#2a1f12;
+        --color-background-danger:#2a1414;
+        --color-text-primary:#f1ede4;
+        --color-text-secondary:#c5bbad;
+        --color-text-tertiary:#9b9184;
+        --color-text-info:#99d7dd;
+        --color-text-success:#a8d5a9;
+        --color-text-warning:#f4c97a;
+        --color-text-danger:#f4a6a6;
+        --color-border-primary:rgba(241,237,228,0.28);
+        --color-border-secondary:rgba(241,237,228,0.2);
+        --color-border-tertiary:rgba(241,237,228,0.12);
+        --color-border-info:rgba(153,215,221,0.28);
+        --shadow-soft:0 20px 46px rgba(7,8,7,0.45);
+      }
+    }
+
+    *{box-sizing:border-box}
+    body{margin:0;padding:0;min-height:100vh;background:radial-gradient(1000px 500px at -10% -10%,rgba(237,211,165,0.35),transparent 60%),radial-gradient(900px 520px at 110% -10%,rgba(153,215,221,0.25),transparent 55%),var(--color-background-primary);color:var(--color-text-primary);font-family:var(--font-body);line-height:1.6;position:relative}
+    body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:0.25;background-image:radial-gradient(circle at 18% 22%,rgba(255,255,255,0.45) 0,rgba(255,255,255,0) 55%),radial-gradient(circle at 82% 18%,rgba(255,255,255,0.2) 0,rgba(255,255,255,0) 45%),linear-gradient(140deg,rgba(255,255,255,0.08),transparent 60%)}
+
+    .skip-link{position:absolute;left:16px;top:-40px;background:var(--color-background-secondary);color:var(--color-text-primary);padding:6px 10px;border-radius:999px;border:1px solid var(--color-border-secondary);font-size:12px;z-index:2;text-decoration:none}
+    .skip-link:focus{top:16px}
+
+    h2.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+    .app{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:2.5rem 1.5rem 3.5rem}
+    .hero{padding:1.75rem 2rem 1.5rem;border:1px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);background:var(--color-background-secondary);box-shadow:var(--shadow-soft)}
+    .hero-kicker{font-family:var(--font-display);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--color-text-tertiary);margin:0 0 8px}
+    .hero h1{font-family:var(--font-display);font-size:clamp(1.6rem,2.8vw,2.4rem);font-weight:600;margin:0 0 10px;color:var(--color-text-primary)}
+    .hero p{font-size:1rem;color:var(--color-text-secondary);margin:0}
+
+    .nav{display:flex;flex-wrap:wrap;gap:8px;padding:1.1rem 0 0}
+    .nav-btn{font-family:var(--font-display);font-size:12px;padding:6px 12px;border:1px solid var(--color-border-secondary);border-radius:999px;background:transparent;color:var(--color-text-secondary);cursor:pointer;transition:transform .15s,background .15s,color .15s,border-color .15s}
+    .nav-btn:hover{background:var(--color-background-secondary);transform:translateY(-1px)}
+    .nav-btn:focus-visible{outline:2px solid var(--color-text-primary);outline-offset:2px}
+    .nav-btn.active{background:var(--color-text-primary);color:var(--color-background-primary);border-color:var(--color-text-primary)}
+
+    .content{padding:1.5rem 0 0}
+    .card{background:var(--color-background-secondary);border-radius:var(--border-radius-lg);border:1px solid var(--color-border-tertiary);padding:1.25rem 1.5rem;box-shadow:var(--shadow-soft);animation:lift .4s ease}
+    .noise-title{font-family:var(--font-display);font-size:20px;font-weight:600;margin:0 0 6px;color:var(--color-text-primary)}
+    .noise-tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:12px;margin-bottom:10px;background:var(--color-background-info);color:var(--color-text-info)}
+    .noise-desc{font-size:15px;line-height:1.7;color:var(--color-text-secondary);margin:0 0 12px}
+    .section-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--color-text-tertiary);margin:12px 0 6px;font-family:var(--font-display)}
+    .formula-box{background:var(--color-background-primary);border:1px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 14px;font-family:var(--font-mono);font-size:13px;color:var(--color-text-primary);margin-bottom:12px;overflow-x:auto;line-height:1.6}
+    .chart-wrap{position:relative;height:170px;margin-bottom:8px}
+    .chart-fallback{border:1px dashed var(--color-border-secondary);border-radius:var(--border-radius-md);padding:10px 12px;color:var(--color-text-tertiary);font-size:12px;background:var(--color-background-primary)}
+    .analogy{border-left:3px solid var(--color-border-info);padding:8px 12px;font-size:13px;color:var(--color-text-secondary);line-height:1.6;background:var(--color-background-info);border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;margin-top:8px}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+    .where-seen{font-size:12px;color:var(--color-text-secondary);margin-top:6px}
+    .where-seen span{font-weight:600;color:var(--color-text-primary)}
+    .pixel-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;max-width:120px}
+    .pixel{height:36px;display:flex;align-items:center;justify-content:center;font-size:11px;font-family:var(--font-mono);border-radius:4px;color:var(--color-text-primary)}
+    .overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+    .ov-card{background:var(--color-background-primary);border:1px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 12px;cursor:pointer;transition:transform .15s,border-color .15s,background .15s;display:block;width:100%;text-align:left;font-family:var(--font-body)}
+    .ov-card:hover{border-color:var(--color-border-primary);transform:translateY(-1px);background:var(--color-background-secondary)}
+    .ov-card:focus-visible{outline:2px solid var(--color-text-primary);outline-offset:2px}
+    .ov-card .ov-name{font-family:var(--font-display);font-size:13px;font-weight:600;color:var(--color-text-primary);margin:0 0 2px}
+    .ov-card .ov-desc{font-size:11px;color:var(--color-text-secondary)}
+    .ov-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+    .footer{color:var(--color-text-tertiary);font-size:12px;text-align:center;padding:1rem 0}
+
+    @media (max-width:720px){
+      .app{padding:2rem 1.1rem 3rem}
+      .hero{padding:1.4rem}
+      .card{padding:1.05rem}
+      .two-col{grid-template-columns:1fr}
+    }
+
+    @keyframes lift{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    @media (prefers-reduced-motion: reduce){
+      *,*::before,*::after{animation-duration:0.01ms !important;animation-iteration-count:1 !important;transition-duration:0.01ms !important;scroll-behavior:auto !important}
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <main class="app">
+    <h2 class="sr-only">Interactive explainer covering all noise models in digital image processing</h2>
+    <div class="hero">
+      <p class="hero-kicker">Interactive explainer</p>
+      <h1>Noise models in digital image processing</h1>
+      <p>A visual guide to 12 noise types — what they are, where they come from, and their math. Click any model to explore it.</p>
+    </div>
+    <div class="nav" id="nav" aria-label="Noise model navigation"></div>
+    <div class="content" id="content" aria-live="polite"></div>
+  </main>
+  <footer class="footer">Built for quick reference and classroom demos. Charts load from vendor/chart.umd.js with CDN fallback.</footer>
+  <noscript>
+    <div class="card" style="max-width:720px;margin:1rem auto">JavaScript is required to render the interactive models. Enable it and reload.</div>
+  </noscript>
+
+  <script>
+  (() => {
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const rootStyle = getComputedStyle(document.documentElement);
+    const textColor = rootStyle.getPropertyValue('--color-text-secondary').trim() || (prefersDark ? '#d6d1c7' : '#40372d');
+    const gridColor = rootStyle.getPropertyValue('--color-border-tertiary').trim() || (prefersDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)');
+    const isDark = prefersDark;
+    const chartSources = {
+      local: 'vendor/chart.umd.js',
+      cdn: 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js'
+    };
+    let chartReadyPromise;
+
+    function loadScript(src) {
+      return new Promise((resolve) => {
+        const existing = document.querySelector(`script[data-chart-src="${src}"]`);
+        if (existing) {
+          existing.addEventListener('load', () => resolve(true), { once: true });
+          existing.addEventListener('error', () => resolve(false), { once: true });
+          return;
+        }
+        const script = document.createElement('script');
+        script.src = src;
+        script.async = true;
+        script.dataset.chartSrc = src;
+        script.onload = () => resolve(true);
+        script.onerror = () => resolve(false);
+        document.head.appendChild(script);
+      });
+    }
+
+    function loadChartJs() {
+      if (window.Chart) return Promise.resolve(true);
+      if (chartReadyPromise) return chartReadyPromise;
+      chartReadyPromise = loadScript(chartSources.local)
+        .then((ok) => (ok && window.Chart) ? true : loadScript(chartSources.cdn))
+        .then((ok) => ok && !!window.Chart)
+        .catch(() => false);
+      return chartReadyPromise;
+    }
+
+function gaussian(x, mu, sigma) {
+  return (1/(sigma*Math.sqrt(2*Math.PI)))*Math.exp(-0.5*((x-mu)/sigma)**2);
+}
+function poisson(k, lambda) {
+  let lp = 0; for(let i=1;i<=k;i++) lp+=Math.log(i);
+  return Math.exp(k*Math.log(lambda)-lambda-lp);
+}
+function gamma(g, a, b) {
+  if(g<0) return 0;
+  const logG = (b-1)*Math.log(g+0.001) - a*g - logGammaApprox(b);
+  return Math.exp(logG)*Math.pow(a,b);
+}
+function logGammaApprox(n) {
+  const coef=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];
+  let x=n,y=n,tmp=x+5.5,ser=1.000000000190015;
+  tmp-=(x+0.5)*Math.log(tmp);
+  for(let j=0;j<6;j++){y++;ser+=coef[j]/y;}
+  return -tmp+Math.log(2.5066282746310005*ser/x);
+}
+function rayleigh(g, a, b) {
+  if(g<a) return 0;
+  return (2/b)*(g-a)*Math.exp(-((g-a)**2)/b);
+}
+
+  const MODELS = [
+  {
+    id:'overview', label:'Overview', tag:'', tagColor:'',
+    render: () => {
+      const items = MODELS.slice(1).map(m => `<button class="ov-card" type="button" data-model="${m.id}">
+        <div class="ov-name"><span class="ov-dot" style="background:${m.color}"></span>${m.label}</div>
+        <div class="ov-desc">${m.short}</div>
+      </button>`).join('');
+      return `<p class="noise-desc" style="margin-bottom:12px">During image <strong>acquisition</strong>, <strong>transmission</strong>, and <strong>processing</strong>, unwanted random variations appear in pixel values — we call this <strong>noise</strong>. Different noise types have different statistical behaviours. Understanding the right model lets us choose the best filter to clean the image.</p>
+      <div class="section-label">All 12 noise types — click to explore</div>
+      <div class="overview-grid">${items}</div>
+      <div class="analogy" style="margin-top:12px">💡 Think of noise like disturbances in a phone call. Static is random (Gaussian), a buzzing power line is periodic, a dropped word is salt & pepper. Knowing the type of disturbance tells you how to fix it.</div>`;
+    }
+  },
+  {
+    id:'gaussian', label:'Gaussian', tag:'Most common', color:'#3B8BD4', short:'Bell-shaped, electronic noise',
+    render: () => {
+      const xs=[],ys=[];
+      for(let x=-3;x<=3;x+=0.15){xs.push(x.toFixed(2));ys.push(gaussian(x,0,1));}
+      return noiseLayout({
+        title:'Gaussian noise',
+        tag:'Electronic / thermal noise',
+        tagColor:'var(--color-background-info)',tagText:'var(--color-text-info)',
+        desc:`Also called <strong>electronic noise</strong>. This is the most common noise in digital images. It comes from the thermal vibration of atoms inside electronic sensors and amplifiers — completely natural and unavoidable. It affects every pixel slightly, pushing gray values a little higher or lower than their true value.`,
+        formula:`P(g) = (1 / √(2πσ²)) × e^[-(g-μ)² / 2σ²]\n\nμ = mean (usually 0),  σ = standard deviation`,
+        formulaNote:`The bell curve: 70–90% of noisy pixels fall within μ±σ`,
+        chartData:{labels:xs,datasets:[{label:'PDF',data:ys,borderColor:'#3B8BD4',backgroundColor:'rgba(59,139,212,0.15)',fill:true,tension:0.4,pointRadius:0}]},
+        chartOpts:{scales:{x:{title:{display:true,text:'Gray value (g)',color:textColor},ticks:{color:textColor}},y:{title:{display:true,text:'P(g)',color:textColor},ticks:{color:textColor}}}},
+        analogy:`Like adding a tiny random amount of salt or sugar to every pixel — sometimes a bit more, sometimes a bit less, but always close to the original.`,
+        whereSeen:`Camera sensors in low light, amplifiers, scanned images`
+      });
+    }
+  },
+  {
+    id:'white', label:'White', tag:'Flat spectrum', color:'#888780', short:'Constant power at all frequencies',
+    render: () => {
+      const xs=[],ys=[];
+      for(let f=0;f<=10;f+=0.2){xs.push(f.toFixed(1));ys.push(1);}
+      return noiseLayout({
+        title:'White noise',
+        tag:'Frequency-domain concept',
+        tagColor:'var(--color-background-secondary)',tagText:'var(--color-text-secondary)',
+        desc:`White noise has <strong>equal power at all frequencies</strong> — like white light containing all colours. Each pixel value is completely independent of its neighbours (zero autocorrelation). The name comes from the analogy with white light. <em>Important:</em> Gaussian noise is not the same as white noise — they are separate concepts. Gaussian describes the probability distribution; white describes the frequency spectrum.`,
+        formula:`S(f) = constant  (for all frequencies f)\n\nAutocorrelation: R(τ) = 0  for τ ≠ 0\nTotal noise power: -∞ to +∞  (theoretically infinite)`,
+        formulaNote:`Every pixel's noise is uncorrelated with every other pixel`,
+        chartData:{labels:xs,datasets:[{label:'Power spectrum',data:ys,borderColor:'#888780',backgroundColor:'rgba(136,135,128,0.15)',fill:true,tension:0,pointRadius:0,borderDash:[]}]},
+        chartOpts:{scales:{x:{title:{display:true,text:'Frequency (f)',color:textColor},ticks:{color:textColor}},y:{title:{display:true,text:'Power',color:textColor},min:0,max:1.5,ticks:{color:textColor}}}},
+        analogy:`Like a static TV screen — every dot is random and unrelated to the dot next to it. White because it contains all frequencies equally, like white light.`,
+        whereSeen:`Theoretical baseline model; the sun's light is an approximation`
+      });
+    }
+  },
+  {
+    id:'brownian', label:'Brownian', tag:'Fractal / 1/f noise', color:'#D4537E', short:'Power falls with frequency',
+    render: () => {
+      const xs=[],ys=[];
+      for(let f=0.5;f<=10;f+=0.2){xs.push(f.toFixed(1));ys.push(1/(f*f));}
+      return noiseLayout({
+        title:'Brownian noise (fractal noise)',
+        tag:'Natural / colored noise',
+        tagColor:'var(--color-background-danger)',tagText:'var(--color-text-danger)',
+        desc:`Also called <strong>pink noise, flicker noise,</strong> or <strong>1/f noise</strong>. Power spectral density drops as frequency increases — falling to ¼ per octave (6 dB/octave). It comes from Brownian motion — the random jiggling of tiny particles suspended in fluid. Unlike white noise, it follows a <em>non-stationary stochastic process</em> and is different from a Gaussian process. The statistical version is called <strong>fractal noise</strong>, caused by natural processes.`,
+        formula:`Power Spectral Density ∝ 1/f²\n\nFractional Brownian motion B_H(t):\nB_H(0) = 0\nE[|B_H(t) - B_H(t-Δ)|²] = σ² |Δ|^(2H)`,
+        formulaNote:`H = Hurst exponent (0 < H < 1). Higher H = smoother noise`,
+        chartData:{labels:xs,datasets:[{label:'Power ∝ 1/f²',data:ys,borderColor:'#D4537E',backgroundColor:'rgba(212,83,126,0.12)',fill:true,tension:0.3,pointRadius:0}]},
+        chartOpts:{scales:{x:{title:{display:true,text:'Frequency (f)',color:textColor},ticks:{color:textColor}},y:{title:{display:true,text:'Power',color:textColor},ticks:{color:textColor}}}},
+        analogy:`Like ocean waves — dominated by slow, long waves (low frequency) with smaller ripples on top (high frequency). Nature often produces this pattern.`,
+        whereSeen:`Microscopy (Brownian motion of particles), natural textures, biological signals`
+      });
+    }
+  },
+  {
+    id:'saltpepper', label:'Salt & Pepper', tag:'Impulse noise', color:'#444441', short:'Random black & white pixels',
+    render: () => {
+      const pixelsBefore = [254,207,210,97,212,32,62,106,20];
+      const pixelsAfter = [254,207,210,97,0,32,62,106,20];
+      const gridBefore = pixelsBefore.map(v=>`<div class="pixel" style="background:rgb(${v},${v},${v});color:${v>128?'#333':'#eee'}">${v}</div>`).join('');
+      const gridAfter = pixelsAfter.map(v=>`<div class="pixel" style="background:rgb(${v},${v},${v});color:${v>128?'#333':'#eee'}">${v}</div>`).join('');
+      const xs=['a (0)','','','','','b (255)'];
+      const ys=[0,0,0.3,0,0,0.7];
+      return noiseLayout({
+        title:'Salt & pepper noise (impulse noise)',
+        tag:'Data drop / impulse noise',
+        tagColor:'var(--color-background-secondary)',tagText:'var(--color-text-secondary)',
+        desc:`Also called <strong>data drop noise</strong>. Some pixels are randomly replaced by either the maximum value (255 = white/"salt") or minimum value (0 = black/"pepper"). The rest of the image is untouched. Caused by errors in analog-to-digital conversion, faulty memory, or damaged camera sensors.`,
+        formula:`P(g) = Pa  if g = a  (e.g. 0, black/"pepper")\n       Pb  if g = b  (e.g. 255, white/"salt")\n       0   otherwise`,
+        formulaNote:`PDF has just two spikes — one at 0 and one at 255`,
+        chartData:{labels:['0 (black)','50','100','150','200','255 (white)'],datasets:[{label:'P(g)',data:[0.4,0,0,0,0,0.6],borderColor:'#444441',backgroundColor:isDark?'rgba(200,200,200,0.15)':'rgba(68,68,65,0.15)',fill:true,tension:0,pointRadius:4}]},
+        chartOpts:{scales:{x:{title:{display:true,text:'Gray value',color:textColor},ticks:{color:textColor}},y:{title:{display:true,text:'P(g)',color:textColor},min:0,ticks:{color:textColor}}}},
+        analogy:`Like a photograph where someone poked random holes (black dots) and sprinkled white paint specks. Easy to spot because the corrupted pixels are extreme values.`,
+        whereSeen:`Transmission errors, faulty memory, damaged camera sensors`,
+        extra:`<div class="section-label">Example: centre pixel corrupted by pepper noise</div>
+        <div style="display:flex;gap:20px;align-items:center;margin-bottom:8px">
+          <div><div style="font-size:11px;color:var(--color-text-tertiary);margin-bottom:4px">Before</div><div class="pixel-grid">${gridBefore}</div></div>
+          <div style="font-size:20px;color:var(--color-text-tertiary)">→</div>
+          <div><div style="font-size:11px;color:var(--color-text-tertiary);margin-bottom:4px">After (212→0)</div><div class="pixel-grid">${gridAfter}</div></div>
+        </div>`
+      });
+    }
+  },
+  {
+    id:'periodic', label:'Periodic', tag:'Sinusoidal', color:'#639922', short:'Regular wave pattern',
+    render: () => {
+      const xs=[],ys=[];
+      for(let t=0;t<=4*Math.PI;t+=0.1){xs.push(t.toFixed(1));ys.push(0.3*Math.sin(3*t)+0.15*Math.sin(7*t));}
+      return noiseLayout({
+        title:'Periodic noise',
+        tag:'Electronic interference',
+        tagColor:'var(--color-background-success)',tagText:'var(--color-text-success)',
+        desc:`Generated by <strong>electronic interference</strong> in power signals during image acquisition. Unlike random noise, this one has a pattern — it is <strong>sinusoidal</strong> (wave-like) at multiples of a specific frequency and is <em>spatially dependent</em>. In the frequency domain (Fourier transform), it appears as <strong>conjugate spots</strong>. It can be removed quite effectively using a <strong>notch filter</strong> or narrow band-reject filter.`,
+        formula:`n(x,y) = A·sin(2π·u₀·x + 2π·v₀·y + φ)\n\nA = amplitude,  u₀,v₀ = spatial frequencies,  φ = phase`,
+        formulaNote:`Appears as paired bright spots in the Fourier frequency domain`,
+        chartData:{labels:xs,datasets:[{label:'Periodic noise pattern',data:ys,borderColor:'#639922',backgroundColor:'rgba(99,153,34,0.1)',fill:true,tension:0.4,pointRadius:0}]},
+        chartOpts:{scales:{x:{title:{display:true,text:'Spatial position',color:textColor},ticks:{color:textColor,maxTicksLimit:8}},y:{title:{display:true,text:'Noise amplitude',color:textColor},ticks:{color:textColor}}}},
+        analogy:`Like a TV with an interference pattern from a nearby radio tower — you see regular horizontal or diagonal stripes across the screen.`,
+        whereSeen:`Power supply interference, motor vibration, fluorescent lighting during scanning`
+      });
+    }
+  },
+  {
+    id:'quantization', label:'Quantization', tag:'Uniform noise', color:'#BA7517', short:'From analog-to-digital conversion',
+    render: () => {
+      const xs=[],ys=[];
+      for(let x=-3;x<=3;x+=0.2){xs.push(x.toFixed(1));ys.push(x>=-1.5&&x<=1.5?1/3:0);}
+      return noiseLayout({
+        title:'Quantization noise (uniform noise)',
+        tag:'ADC conversion artifact',
+        tagColor:'var(--color-background-warning)',tagText:'var(--color-text-warning)',
+        desc:`Appears when converting <strong>analog signals to digital</strong>. Because we can only store a limited number of discrete values (e.g. 0–255 for 8-bit), the original continuous signal must be "rounded" to the nearest level. This rounding error is the quantization noise. It follows a <strong>uniform distribution</strong> — all error values are equally likely between the bounds.`,
+        formula:`P(g) = 1/(b-a)  if a ≤ g ≤ b\n       0         otherwise\n\nMean: μ = (a+b)/2\nVariance: σ² = (b-a)²/12\n\nSNR = 20·log₁₀((P_max - P_min)/σₙ)\nSNR ≈ 6n + 1.76 dB  (for n-bit system)`,
+        formulaNote:`Each extra bit of ADC resolution adds ~6 dB of SNR improvement`,
+        chartData:{labels:xs,datasets:[{label:'Uniform PDF',data:ys,borderColor:'#BA7517',backgroundColor:'rgba(186,117,23,0.15)',fill:true,tension:0,pointRadius:0,stepped:true}]},
+        chartOpts:{scales:{x:{title:{display:true,text:'Error value (g)',color:textColor},ticks:{color:textColor,maxTicksLimit:8}},y:{title:{display:true,text:'P(g)',color:textColor},min:0,ticks:{color:textColor}}}},
+        analogy:`Like rounding prices to the nearest rupee — the rounding error is random but always between -0.5 and +0.5. More decimal places (more bits) = smaller error.`,
+        whereSeen:`All digital cameras and scanners; every ADC conversion`
+      });
+    }
+  },
+  {
+    id:'speckle', label:'Speckle', tag:'Multiplicative', color:'#533AB7', short:'Coherent imaging systems',
+    render: () => {
+      const xs=[],ys=[];
+      const a=2,alpha=3;
+      for(let g=0.01;g<=4;g+=0.08){xs.push(g.toFixed(1));ys.push(gamma(g,a,alpha));}
+      return noiseLayout({
+        title:'Speckle noise',
+        tag:'Multiplicative / coherent imaging',
+        tagColor:'var(--color-background-info)',tagText:'var(--color-text-info)',
+        desc:`A <strong>multiplicative</strong> noise — meaning it multiplies the signal rather than adding to it. Appears in <strong>coherent imaging systems</strong> like laser, radar, and ultrasound. When coherent light (like laser) bounces off a rough surface, the reflected waves interfere constructively and destructively, creating a granular "speckle" pattern. Its PDF follows a <strong>Gamma distribution</strong>.`,
+        formula:`F(g) = [g^(α-1) · e^(-g/a)] / [(α-1)! · a^α]\n\nWhere: α = order parameter,  a = scale\n\nNoisy image: g(x,y) = f(x,y) · η(x,y)\n              (original × noise — multiplicative!)`,
+        formulaNote:`Unlike additive noise, speckle scales with the signal intensity`,
+        chartData:{labels:xs,datasets:[{label:'Gamma PDF',data:ys,borderColor:'#533AB7',backgroundColor:'rgba(83,58,183,0.12)',fill:true,tension:0.4,pointRadius:0}]},
+        chartOpts:{scales:{x:{title:{display:true,text:'g',color:textColor},ticks:{color:textColor}},y:{title:{display:true,text:'F(g)',color:textColor},ticks:{color:textColor}}}},
+        analogy:`Like looking at a distant star through a turbulent atmosphere — the twinkling is caused by interference of coherent light waves. Brighter areas "twinkle" more.`,
+        whereSeen:`Laser imaging, SAR radar images, medical ultrasound`
+      });
+    }
+  },
+  {
+    id:'poisson', label:'Poisson', tag:'Photon / shot noise', color:'#1D9E75', short:'Discrete photon counting',
+    render: () => {
+      const lambda=5;
+      const xs=[],ys=[];
+      for(let k=0;k<=15;k++){xs.push(k);ys.push(poisson(k,lambda));}
+      return noiseLayout({
+        title:'Photon noise (Poisson noise)',
+        tag:'Quantum / shot noise',
+        tagColor:'var(--color-background-success)',tagText:'var(--color-text-success)',
+        desc:`Caused by the <strong>statistical nature of electromagnetic radiation</strong> — X-rays, visible light, gamma rays. Photon sources emit a random number of photons per unit time. Even with a perfectly constant light source, the number of photons hitting a sensor in any given moment varies randomly. Also called <strong>quantum noise</strong> or <strong>shot noise</strong>. Follows a Poisson distribution.`,
+        formula:`P(f_pi = k) = (λᵏ · e^(-λ)) / k!\n\nλ = expected (mean) number of photons\nk = actual count observed\n\nKey property: mean = variance = λ`,
+        formulaNote:`Mean equals variance — in low-light, fewer photons = more relative noise`,
+        chartData:{labels:xs,datasets:[{label:`Poisson (λ=${lambda})`,data:ys,borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,0.15)',fill:true,tension:0,pointRadius:4,type:'bar'}]},
+        chartOpts:{scales:{x:{title:{display:true,text:'Number of photons (k)',color:textColor},ticks:{color:textColor}},y:{title:{display:true,text:'Probability',color:textColor},ticks:{color:textColor}}}},
+        analogy:`Like counting raindrops hitting a small square. Even in steady rain, the count per second varies. More photons (brighter light) = more predictable count.`,
+        whereSeen:`Medical X-ray and gamma-ray imaging, astronomy cameras, low-light photography`
+      });
+    }
+  },
+  {
+    id:'poissongaussian', label:'Poisson-Gaussian', tag:'Combined model', color:'#E24B4A', short:'Mixed MRI noise',
+    render: () => {
+      const xs=[],ys=[];
+      for(let x=-4;x<=4;x+=0.15){
+        const pg = poisson(Math.max(0,Math.round(x+4)),4)*0.4 + gaussian(x,0.5,1)*0.6;
+        xs.push(x.toFixed(1));ys.push(pg);
+      }
+      return noiseLayout({
+        title:'Poisson-Gaussian noise',
+        tag:'MRI / medical imaging',
+        tagColor:'var(--color-background-danger)',tagText:'var(--color-text-danger)',
+        desc:`A <strong>combined model</strong> used especially in <strong>MRI (Magnetic Resonance Imaging)</strong>. Real imaging systems suffer from both Poisson-type photon noise AND Gaussian electronic noise simultaneously. The model combines both: a Poisson component (from the photon statistics) and a Gaussian component (from electronic amplifiers). Removing this mixed noise requires specialized filtering.`,
+        formula:`Z(j,k) = α · P_α(j,k) + N_α(j,k)\n\nP_α = Poisson component (mean μ_α1)\nN_α = Gaussian component (mean 0, variance σ²_α2)\nα = scaling parameter`,
+        formulaNote:`The Anscombe transform is commonly used to simplify this model for filtering`,
+        chartData:{labels:xs,datasets:[{label:'Mixed distribution',data:ys,borderColor:'#E24B4A',backgroundColor:'rgba(226,75,74,0.12)',fill:true,tension:0.4,pointRadius:0}]},
+        chartOpts:{scales:{x:{title:{display:true,text:'g',color:textColor},ticks:{color:textColor,maxTicksLimit:8}},y:{title:{display:true,text:'P(g)',color:textColor},ticks:{color:textColor}}}},
+        analogy:`Like having both a shaky hand AND bad lighting when taking a photo. Two separate problems happening at the same time, requiring a combined solution.`,
+        whereSeen:`MRI scanners, PET scans, low-dose CT imaging`
+      });
+    }
+  },
+  {
+    id:'structured', label:'Structured', tag:'Low-rank noise', color:'#5F5E5A', short:'Correlated, deterministic pattern',
+    render: () => {
+      const xs=[],ys=[];
+      for(let t=0;t<=8*Math.PI;t+=0.15){
+        xs.push(t.toFixed(1));
+        ys.push(0.3*Math.sin(2*t)+0.2*Math.sin(5*t+1)+0.15*Math.sin(11*t+0.5));
+      }
+      return noiseLayout({
+        title:'Structured noise',
+        tag:'Low-rank / correlated noise',
+        tagColor:'var(--color-background-secondary)',tagText:'var(--color-text-secondary)',
+        desc:`Unlike random noise, structured noise is <strong>correlated and patterned</strong>. It can be periodic, stationary, or non-stationary. Caused by electronic component interference. It is modelled in a <strong>lower-dimensional subspace</strong> (hence "low-rank noise") — meaning it has less variety than full random noise. Communication channels carry both unstructured noise (random) and structured noise (patterned).`,
+        formula:`y_(n) = x_(n,m) + v_(n)\n\ny_(n) = H_(n,m)·θ_(m) + S_(n,t)·φ_(t) + v_(n)\n\ny = received image,  H = transfer function\nS = subspace (rank t),  v = random noise vector`,
+        formulaNote:`Structured noise lives in a subspace — fewer independent dimensions than true random noise`,
+        chartData:{labels:xs,datasets:[{label:'Structured pattern',data:ys,borderColor:'#5F5E5A',backgroundColor:'rgba(95,94,90,0.1)',fill:true,tension:0.3,pointRadius:0}]},
+        chartOpts:{scales:{x:{title:{display:true,text:'Position',color:textColor},ticks:{color:textColor,maxTicksLimit:8}},y:{title:{display:true,text:'Noise value',color:textColor},ticks:{color:textColor}}}},
+        analogy:`Like an echo in a room — not purely random, but a structured reverberation of the original signal. Predictable enough to model and remove.`,
+        whereSeen:`Remote sensing, communication channels, sonar imaging`
+      });
+    }
+  },
+  {
+    id:'gamma', label:'Gamma', tag:'Laser imaging', color:'#9E751D', short:'Asymmetric, right-skewed',
+    render: () => {
+      const xs=[],ys=[];
+      const a=1,b=3;
+      for(let g=0.01;g<=6;g+=0.1){xs.push(g.toFixed(1));ys.push(gamma(g,a,b));}
+      return noiseLayout({
+        title:'Gamma noise',
+        tag:'Laser / range imaging',
+        tagColor:'var(--color-background-warning)',tagText:'var(--color-text-warning)',
+        desc:`Seen in <strong>laser-based imaging</strong>. Follows the Gamma distribution — an asymmetric, right-skewed curve. Unlike Gaussian noise, it is not symmetric around the mean. The distribution starts at zero and trails off to the right. It is used when the noise cannot be negative (e.g. light intensity measurements).`,
+        formula:`P(g) = [a^b · g^(b-1) · e^(-ag)] / (b-1)!   for g ≥ 0\n       0                                      for g < 0\n\nMean: μ = b/a\nVariance: σ² = b/a²`,
+        formulaNote:`When b=1, it reduces to an exponential distribution`,
+        chartData:{labels:xs,datasets:[{label:'Gamma PDF',data:ys,borderColor:'#BA7517',backgroundColor:'rgba(186,117,23,0.12)',fill:true,tension:0.4,pointRadius:0}]},
+        chartOpts:{scales:{x:{title:{display:true,text:'g',color:textColor},ticks:{color:textColor}},y:{title:{display:true,text:'P(g)',color:textColor},ticks:{color:textColor}}}},
+        analogy:`Like the distribution of waiting times — most waits are short, but occasionally you wait a very long time. The long tail extends to the right.`,
+        whereSeen:`Laser range finders, SAR (Synthetic Aperture Radar) intensity images`
+      });
+    }
+  },
+  {
+    id:'rayleigh', label:'Rayleigh', tag:'Radar imaging', color:'#185FA5', short:'Shifted bell, radar noise',
+    render: () => {
+      const xs=[],ys=[];
+      const a=1,b=1;
+      for(let g=0;g<=5;g+=0.1){xs.push(g.toFixed(1));ys.push(rayleigh(g,a,b));}
+      return noiseLayout({
+        title:'Rayleigh noise',
+        tag:'Radar range imaging',
+        tagColor:'var(--color-background-info)',tagText:'var(--color-text-info)',
+        desc:`Common in <strong>radar range imaging</strong>. Like Gamma noise, it is non-negative and right-skewed, but has a different shape — it rises sharply from zero, peaks, then falls off. It models the envelope of a sum of random sinusoidal waves (which is what radar signals are). The distribution is defined only for g ≥ a.`,
+        formula:`P(g) = (2/b)·(g-a)·e^[-(g-a)²/b]   for g ≥ a\n       0                              for g < a\n\nMean: μ = a + √(πb/4)\nVariance: σ² = b(4-π)/4`,
+        formulaNote:`The peak of the distribution occurs at g = a + √(b/2)`,
+        chartData:{labels:xs,datasets:[{label:'Rayleigh PDF',data:ys,borderColor:'#185FA5',backgroundColor:'rgba(24,95,165,0.12)',fill:true,tension:0.4,pointRadius:0}]},
+        chartOpts:{scales:{x:{title:{display:true,text:'g',color:textColor},ticks:{color:textColor}},y:{title:{display:true,text:'P(g)',color:textColor},ticks:{color:textColor}}}},
+        analogy:`Like the speed of wind — rarely zero, peaks at a moderate value, and tails off. Related to how random vectors add up in two dimensions.`,
+        whereSeen:`Radar imaging, ultrasound magnitude images, wireless signal envelope`
+      });
+    }
+  }
+];
+
+    const pendingCharts = [];
+
+    function noiseLayout({title,tag,tagColor,tagText,desc,formula,formulaNote,chartData,chartOpts,analogy,whereSeen,extra}) {
+      const id = 'chart_'+Math.random().toString(36).slice(2,8);
+      const formulaHtml = formula.replace(/\n/g, '<br>');
+      const defaultOpts = {
+        responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{
+          x:{grid:{color:gridColor},ticks:{color:textColor,font:{size:11}},...(chartOpts?.scales?.x||{})},
+          y:{grid:{color:gridColor},ticks:{color:textColor,font:{size:11}},...(chartOpts?.scales?.y||{})}
+        }
+      };
+      const mergedOpts = Object.assign({},defaultOpts,{scales:{x:Object.assign({},defaultOpts.scales.x),y:Object.assign({},defaultOpts.scales.y)}});
+      if(chartOpts?.scales?.x) Object.assign(mergedOpts.scales.x, chartOpts.scales.x);
+      if(chartOpts?.scales?.y) Object.assign(mergedOpts.scales.y, chartOpts.scales.y);
+
+      pendingCharts.push(() => {
+        const canvas = document.getElementById(id);
+        if(!canvas || !window.Chart) return;
+        new Chart(canvas, {type:'line',data:chartData,options:mergedOpts});
+      });
+
+      return `
+        <p class="noise-title">${title}</p>
+        <span class="noise-tag" style="background:${tagColor};color:${tagText}">${tag}</span>
+        <p class="noise-desc">${desc}</p>
+        ${extra||''}
+        <div class="section-label">Mathematical model</div>
+        <div class="formula-box">${formulaHtml}</div>
+        <p style="font-size:12px;color:var(--color-text-tertiary);margin:0 0 12px">📐 ${formulaNote}</p>
+        <div class="section-label">Probability density function (PDF)</div>
+        <div class="chart-wrap"><canvas id="${id}" role="img" aria-label="PDF chart for ${title}"></canvas></div>
+        <div class="analogy">💡 <strong>Simple analogy:</strong> ${analogy}</div>
+        <p class="where-seen">📍 <span>Where it appears:</span> ${whereSeen}</p>`;
+    }
+
+    function showChartFallbacks(message) {
+      document.querySelectorAll('.chart-wrap canvas').forEach((canvas) => {
+        const fallback = document.createElement('div');
+        fallback.className = 'chart-fallback';
+        fallback.textContent = message;
+        canvas.replaceWith(fallback);
+      });
+    }
+
+    function renderCharts() {
+      if (!window.Chart) {
+        showChartFallbacks('Chart.js failed to load. Ensure vendor/chart.umd.js exists or allow the CDN.');
+        return;
+      }
+      pendingCharts.forEach((init) => init());
+      pendingCharts.length = 0;
+    }
+
+    let currentId = 'overview';
+
+    function show(id) {
+      const model = MODELS.find(m=>m.id===id);
+      if(!model) return;
+      currentId = id;
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const isActive = b.dataset.id===id;
+        b.classList.toggle('active', isActive);
+        b.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      });
+      pendingCharts.length = 0;
+      content.innerHTML = `<div class="card">${model.render()}</div>`;
+      loadChartJs().then((ok) => {
+        if (currentId !== id) return;
+        if (!ok) {
+          showChartFallbacks('Chart.js failed to load. Ensure vendor/chart.umd.js exists or allow the CDN.');
+          return;
+        }
+        renderCharts();
+      });
+      content.scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block:'start'});
+    }
+
+    const nav = document.getElementById('nav');
+    const content = document.getElementById('content');
+    if(!nav || !content) return;
+
+    MODELS.forEach(m => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'nav-btn' + (m.id==='overview'?' active':'');
+      btn.dataset.id = m.id;
+      btn.textContent = m.id==='overview' ? '📋 Overview' : m.label;
+      btn.setAttribute('aria-pressed', m.id==='overview' ? 'true' : 'false');
+      btn.addEventListener('click', () => show(m.id));
+      nav.appendChild(btn);
+    });
+
+    content.addEventListener('click', (event) => {
+      const target = event.target.closest('[data-model]');
+      if(!target) return;
+      show(target.dataset.model);
+    });
+
+    show(currentId);
+  })();
+  </script>
+</body>
+</html>
